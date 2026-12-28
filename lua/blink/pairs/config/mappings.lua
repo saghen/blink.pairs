@@ -85,7 +85,7 @@ return {
             -- The `plaintex` filetype has no treesitter parser, so we can't disable
             -- this pair in math environments. Thus, disable this pair completely.
             -- TODO: disable inside "" strings?
-            return ctx.ft ~= 'plaintext'
+            return ctx.ft ~= 'plaintex'
               and ctx.ft ~= 'scheme'
               and ctx.ft ~= 'fennel'
               and ctx.ft ~= 'verilog'
