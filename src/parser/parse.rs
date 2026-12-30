@@ -299,6 +299,23 @@ mod tests {
     }
 
     #[test]
+    fn test_shell_hash() {
+        let columns =
+            |line| -> Vec<usize> { parse("bash", line)[0].iter().map(|m| m.col).collect() };
+
+        // `#` inside a word is not a comment, so the delimiters after it still match
+        assert_eq!(columns("echo $# )"), vec![8]);
+        assert_eq!(columns("(($#))"), vec![0, 1, 4, 5]);
+        assert_eq!(columns("${#a}"), vec![1, 4]);
+        assert_eq!(columns("(nix run nixpkgs#hello)"), vec![0, 22]);
+
+        // at the start of a word it still is
+        assert_eq!(columns("# ()"), vec![0]);
+        assert_eq!(columns("a # ()"), vec![2]);
+        assert_eq!(columns("a;# ()"), vec![2]);
+    }
+
+    #[test]
     fn test_tex() {
         assert_eq!(
             parse("tex", "test 90\\% ( and b )\n%abc"),
