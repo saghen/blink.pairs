@@ -3,6 +3,7 @@
 --- @field opening string
 --- @field closing string
 --- @field key string
+--- @field applies fun(ctx: blink.pairs.Context): boolean
 --- @field when fun(ctx: blink.pairs.Context): boolean
 --- @field open fun(ctx: blink.pairs.Context): boolean
 --- @field close fun(ctx: blink.pairs.Context): boolean
@@ -84,6 +85,7 @@ function M.rule_from_def(key, def)
       opening = key,
       closing = def,
       priority = #key + #def,
+      applies = function() return true end,
       when = function() return true end,
       open = function() return true end,
       close = function() return true end,
@@ -95,11 +97,14 @@ function M.rule_from_def(key, def)
   end
 
   --- @param ctx blink.pairs.Context
-  local when = function(ctx)
+  local applies = function(ctx)
     if def.cmdline == false and ctx.mode:match('c') then return false end
     if def.languages ~= nil and not ctx.ts:is_language(def.languages) then return false end
-    return def.when == nil or def.when(ctx)
+    return true
   end
+
+  --- @param ctx blink.pairs.Context
+  local when = function(ctx) return applies(ctx) and (def.when == nil or def.when(ctx)) end
 
   local closing = #def == 1 and def[1] or def[2]
   local opening = #def == 2 and def[1] or key
@@ -111,6 +116,7 @@ function M.rule_from_def(key, def)
     key = key,
     closing = closing,
     opening = opening,
+    applies = applies,
     when = when,
     open = as_func(def.open, true),
     close = as_func(def.close, true),
@@ -135,7 +141,10 @@ end
 --- @param rule blink.pairs.Rule
 --- @param mode? blink.pairs.Mode
 --- @return boolean
-function M.is_active(ctx, rule, mode) return rule.when(ctx) and (mode == nil or rule[mode](ctx)) end
+function M.is_active(ctx, rule, mode)
+  if mode == 'backspace' or mode == 'enter' or mode == 'space' then return rule.applies(ctx) and rule[mode](ctx) end
+  return rule.when(ctx) and (mode == nil or rule[mode](ctx))
+end
 
 --- @param ctx blink.pairs.Context
 --- @param rules blink.pairs.Rule[]
