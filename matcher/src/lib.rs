@@ -193,17 +193,21 @@ pub fn define_matcher(input: TokenStream) -> TokenStream {
     // 8. Delimiter patterns
     for (open, close) in &def.delimiters {
         // Opening delimiter
-        let open_arm = MatchArm::builder(open.to_string(), max_lookahead).body(quote! {
-            matches.push(Match::new(Kind::Opening, &Token::Delimiter(#open, #close), token.col));
-            State::Normal
-        });
+        let open_arm = MatchArm::builder(open.to_string(), max_lookahead)
+            .ignore_escaped()
+            .body(quote! {
+                matches.push(Match::new(Kind::Opening, &Token::Delimiter(#open, #close), token.col));
+                State::Normal
+            });
         match_arms.push(open_arm.build());
 
         // Closing delimiter
-        let close_arm = MatchArm::builder(close.to_string(), max_lookahead).body(quote! {
-            matches.push(Match::new(Kind::Closing, &Token::Delimiter(#open, #close), token.col));
-            State::Normal
-        });
+        let close_arm = MatchArm::builder(close.to_string(), max_lookahead)
+            .ignore_escaped()
+            .body(quote! {
+                matches.push(Match::new(Kind::Closing, &Token::Delimiter(#open, #close), token.col));
+                State::Normal
+            });
         match_arms.push(close_arm.build());
     }
 

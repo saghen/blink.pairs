@@ -298,6 +298,31 @@ mod tests {
         assert_eq!(swift("for i in 0..<n {}"), vec![vec![]]);
     }
 
+    fn curly_braces(language: &str, lines: &str) -> Vec<Vec<(usize, bool)>> {
+        parse(language, lines)
+            .into_iter()
+            .map(|matches| {
+                matches
+                    .into_iter()
+                    .filter(|m| *m.token == Token::Delimiter("{", "}"))
+                    .map(|m| (m.col, m.kind == Kind::Opening))
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn test_javascript_escaped_braces_in_regex() {
+        let js = |lines| curly_braces("javascript", lines);
+        assert_eq!(js("let re = /\\}/"), vec![vec![]]);
+        assert_eq!(js("re     = /\\}/"), vec![vec![]]);
+
+        assert_eq!(
+            js("export function test(str: string): string {\n\treturn str.replace(/\\}/, '');\n}"),
+            vec![vec![(42, true)], vec![], vec![(0, false)]]
+        );
+    }
+
     #[test]
     fn test_tex() {
         assert_eq!(
